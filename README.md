@@ -349,3 +349,4 @@ Replace `simulated-provider.js` with `webserial-provider.js` (the ESP32 sends JS
 fingerprint ID, confidence and hotspot RSSI). Then re-implement the Gate on the ESP32 with the same
 `start`/`verify` messages, so the secrets live in device flash instead of the browser. Details are in
 [docs/hardware-integration.md](docs/hardware-integration.md).
+# IDP
