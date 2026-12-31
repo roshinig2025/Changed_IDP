@@ -1,0 +1,13 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Vaults and exports created while testing (may contain your own files)
+*.biovault
+biocrypt-audit.csv
+biocrypt-audit.json
+
+# Node
+node_modules/

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BC Phone</title>
+<link rel="stylesheet" href="css/phone.css">
+</head>
+<body>
+<main id="phone-app">
+  <header>
+    <div class="brand">Bio-Crypt<span>Phone</span></div>
+    <label class="slot">Phone
+      <select id="slot">
+        <option>A</option><option>B</option><option>C</option><option>D</option>
+      </select>
+    </label>
+  </header>
+  <p id="who" class="who">not paired</p>
+
+  <section id="pair" class="card">
+    <h2>Pair once</h2>
+    <p>Paste the pairing string from the app's Account manager (<code>BCPAIR1:…</code>, Base32 or 64-character hex). It is stored only in this phone's local storage.</p>
+    <textarea id="pairText" rows="3" spellcheck="false" placeholder="BCPAIR1:roshini:ABCD…"></textarea>
+    <button id="pairBtn" class="primary">Pair this phone</button>
+    <p id="pairErr" class="bad"></p>
+  </section>
+
+  <section id="paired" hidden>
+    <nav class="tabs">
+      <button id="tab-L1">L1 · TOTP</button>
+      <button id="tab-L2">L2 · Request</button>
+      <button id="tab-L3">L3 · Dual</button>
+    </nav>
+
+    <div id="mode-L1" class="card center">
+      <div class="ringwrap">
+        <svg viewBox="0 0 120 120" class="ringsvg" aria-hidden="true">
+          <circle cx="60" cy="60" r="54" class="track"></circle>
+          <circle cx="60" cy="60" r="54" id="ring" class="ring"></circle>
+        </svg>
+        <div class="ringtext"><span id="secs">30 s</span></div>
+      </div>
+      <div id="l1code" class="code">--- ---</div>
+      <p class="hint">Changes every 30 s. Type it into the lock screen.</p>
+    </div>
+
+    <div id="mode-L2" class="card center" hidden>
+      <label class="lbl" for="req2">Request number from the lock</label>
+      <input id="req2" class="req" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="12345678">
+      <div id="l2code" class="code">--- ---</div>
+      <p id="l2label" class="hint">Type the 8-digit request number shown on the lock</p>
+    </div>
+
+    <div id="mode-L3" class="card center" hidden>
+      <div class="roles">
+        <button id="role-owner" class="on">Owner</button>
+        <button id="role-approver">Approver</button>
+      </div>
+      <label class="lbl" for="req3">Request number from the lock</label>
+      <input id="req3" class="req" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="12345678">
+      <div id="l3code" class="code">--- ---</div>
+      <p id="l3label" class="hint">Type the 8-digit request number shown on the lock</p>
+    </div>
+
+    <button id="forget" class="ghost">Forget secret</button>
+  </section>
+
+  <section class="card small">
+    <button id="selftest" class="ghost">Run self-test (test vectors)</button>
+    <p id="testOut"></p>
+  </section>
+
+  <footer>Offline. No network calls. Codes are never sent over Wi-Fi or any radio: you read them and type them in.</footer>
+</main>
+<script src="tests/test-vectors.js"></script>
+<script src="js/phone/phone.js"></script>
+</body>
+</html>

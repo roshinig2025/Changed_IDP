@@ -1,0 +1,39 @@
+:root {
+  --bg: #0a1628; --card: #11223a; --line: #1f3a5a; --text: #e6f1f5; --muted: #8fa9bd;
+  --teal: #2dd4bf; --teal-dim: #14897b; --bad: #f87171; --good: #4ade80; --warn: #fbbf24;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 440px; margin: 0 auto; padding: 16px; }
+header { display: flex; justify-content: space-between; align-items: center; }
+.brand { font-weight: 800; font-size: 1.25rem; letter-spacing: .02em; color: var(--teal); }
+.brand span { color: var(--text); font-weight: 400; margin-left: 6px; }
+.slot { color: var(--muted); font-size: .9rem; }
+select, input, textarea { background: #0d1c30; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font: inherit; }
+textarea { width: 100%; font-family: ui-monospace, Menlo, monospace; font-size: .85rem; }
+.who { color: var(--muted); font-size: .9rem; margin: 6px 0 14px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+.card.small { padding: 12px 16px; }
+.center { text-align: center; }
+h2 { margin: 0 0 8px; font-size: 1.1rem; }
+p { margin: 6px 0; }
+code { color: var(--teal); }
+button { font: inherit; border-radius: 10px; border: 1px solid var(--line); background: #15304d; color: var(--text); padding: 10px 14px; cursor: pointer; }
+button.primary { background: var(--teal); color: #04201c; border-color: var(--teal); font-weight: 700; width: 100%; margin-top: 10px; }
+button.ghost { background: transparent; width: 100%; }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+.tabs button.on, .roles button.on { background: var(--teal); color: #04201c; border-color: var(--teal); font-weight: 700; }
+.roles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px; }
+.code { font: 700 3.4rem/1.1 ui-monospace, Menlo, monospace; letter-spacing: .08em; color: var(--teal); margin: 14px 0 6px; font-variant-numeric: tabular-nums; }
+.req { width: 100%; text-align: center; font: 600 1.8rem ui-monospace, Menlo, monospace; letter-spacing: .15em; }
+.lbl { display: block; color: var(--muted); margin-bottom: 6px; font-size: .9rem; }
+.hint { color: var(--muted); font-size: .9rem; }
+.ringwrap { position: relative; width: 150px; height: 150px; margin: 0 auto; }
+.ringsvg { width: 150px; height: 150px; transform: rotate(-90deg); }
+.track { fill: none; stroke: var(--line); stroke-width: 8; }
+.ring { fill: none; stroke: var(--teal); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset .25s linear; }
+.ring.low { stroke: var(--warn); }
+.ringtext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 700; }
+.bad { color: var(--bad); } .good { color: var(--good); }
+footer { color: var(--muted); font-size: .8rem; text-align: center; margin-top: 10px; }
+[hidden] { display: none !important; }

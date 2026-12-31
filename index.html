@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bio-Crypt Vault</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Bio-Crypt <b>Vault</b></div>
+  <span class="badge sim" title="Inputs and Gate are simulated in the browser. The Gate becomes ESP32 firmware later.">SIMULATION</span>
+  <span id="chainBadge" class="badge">Chain: checking…</span>
+  <span id="auditBackend" class="muted small"></span>
+  <nav class="phones">
+    <span class="muted">Phones:</span>
+    <a href="phone.html?slot=A" target="_blank" rel="noopener">A</a>
+    <a href="phone.html?slot=B" target="_blank" rel="noopener">B</a>
+    <a href="phone.html?slot=C" target="_blank" rel="noopener">C</a>
+  </nav>
+</header>
+
+<main class="grid">
+  <!-- 1. Input simulator -->
+  <section class="panel" id="p-sim">
+    <h2><span class="num">1</span> Input Simulator <span class="tag">temporary</span></h2>
+    <label class="row">Finger
+      <select id="simAccount"></select>
+    </label>
+    <label class="row">Match score <output id="simMatchOut">100%</output>
+      <input type="range" id="simMatch" min="0" max="100" value="100">
+    </label>
+    <label class="row">Hotspot RSSI <output id="simRssiOut">-45 dBm</output>
+      <input type="range" id="simRssi" min="-90" max="-30" value="-45">
+    </label>
+    <div class="bands"><span>far &lt; -75</span><span>moderate -75…-55</span><span>near &gt; -55</span></div>
+    <label class="check"><input type="checkbox" id="simNoHotspot"> Hotspot not found</label>
+    <div class="btns">
+      <button id="simInject" class="warnbtn">Inject failed attempt</button>
+      <button id="simReset">Reset</button>
+    </div>
+    <h3>Scenarios</h3>
+    <div class="btns scen">
+      <button data-scenario="trusted">Trusted User<small>100%, -45</small></button>
+      <button data-scenario="moderate">Moderate Risk<small>85%, -72</small></button>
+      <button data-scenario="spoof">Spoof / Anomaly<small>45%, no hotspot, 2 fails</small></button>
+      <button data-scenario="wrong">Wrong Finger<small>30%</small></button>
+    </div>
+    <p class="muted small">Reading source: <b id="simSource">simulated</b>. Later: R307S confidence → match %, ESP32 Wi-Fi scan of the account's hotspot → RSSI.</p>
+  </section>
+
+  <!-- 2. Risk live view -->
+  <section class="panel" id="p-risk">
+    <h2><span class="num">2</span> Risk <span class="tag">live preview</span></h2>
+    <div class="riskTop">
+      <svg viewBox="0 0 200 120" class="gauge" aria-label="risk gauge">
+        <path d="M20 100 A80 80 0 0 1 180 100" class="g-track"></path>
+        <path id="gaugeArc" d="M20 100 A80 80 0 0 1 180 100" class="g-arc"></path>
+        <text x="100" y="92" id="gaugeScore" class="g-score">0</text>
+        <text x="100" y="112" class="g-sub">risk / 100</text>
+      </svg>
+      <div class="riskLevel">
+        <div id="riskLevel" class="lvl">-</div>
+        <div id="riskMech" class="muted small"></div>
+        <div id="riskLock" class="lockline"></div>
+      </div>
+    </div>
+    <div class="bars">
+      <div class="bar"><span>Biometric</span><i><b id="bBio"></b></i><em id="vBio">0</em><small>/50</small></div>
+      <div class="bar"><span>Proximity</span><i><b id="bProx"></b></i><em id="vProx">0</em><small>/35</small></div>
+      <div class="bar"><span>History</span><i><b id="bHist"></b></i><em id="vHist">0</em><small>/15</small></div>
+    </div>
+    <ul id="riskReasons" class="reasons"></ul>
+    <table class="rules" id="levelRules"></table>
+    <p class="muted small">This panel previews the pure risk function. The decision is made by the Gate when you run an access attempt.</p>
+  </section>
+
+  <!-- 3. Authentication challenge -->
+  <section class="panel" id="p-auth">
+    <h2><span class="num">3</span> Authentication</h2>
+    <div id="authIdle">
+      <p class="muted">Load or create a vault, then press <b>Run access attempt</b>. The Gate reads the inputs, scores the risk and answers with Direct, L1, L2, L3, denied or lockout.</p>
+    </div>
+    <div id="authBox" hidden>
+      <div class="chHead">
+        <span id="chLevel" class="lvl small"></span>
+        <div><b id="chAccount"></b><div id="chMech" class="muted small"></div></div>
+      </div>
+      <div id="chReqWrap" class="reqbox" hidden>
+        <div class="muted small">Request number (type it into the phone)</div>
+        <div id="chReq" class="req"></div>
+      </div>
+      <div class="chMeta">
+        <span>Tries left: <b id="chTries"></b></span>
+        <span>Time left: <b id="chTime"></b></span>
+      </div>
+      <div class="timebar"><b id="chTimebar"></b></div>
+      <p id="chHint" class="hint"></p>
+      <label class="row" id="chOwnerRow"><span id="chOwnerLabel">Code from the phone</span>
+        <input id="chCode1" class="codeIn" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="000000">
+      </label>
+      <div id="chL3" hidden>
+        <label class="row">Approver account
+          <select id="chApprover"></select>
+        </label>
+        <label class="row">Approver code (phone in Approver role)
+          <input id="chCode2" class="codeIn" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="000000">
+        </label>
+      </div>
+      <div class="btns">
+        <button id="chSubmit" class="primary">Verify</button>
+        <button id="chCancel">Cancel</button>
+      </div>
+    </div>
+    <div id="authStatus" class="status"></div>
+  </section>
+
+  <!-- 4. Vault -->
+  <section class="panel wide" id="p-vault">
+    <h2><span class="num">4</span> Vault <span class="tag">AES-256-GCM · PBKDF2 · .biovault</span></h2>
+    <div class="vaultCols">
+      <div class="vcol">
+        <h3>Seal a new vault</h3>
+        <div class="btns">
+          <label class="filebtn">Choose files<input type="file" id="vFiles" multiple hidden></label>
+          <button id="vFolder">Choose folder</button>
+          <input type="file" id="vFolderInput" webkitdirectory multiple hidden>
+          <button id="vSample">Create sample vault</button>
+        </div>
+        <ul id="vPending" class="filelist small"></ul>
+        <label class="row">Passphrase (optional)
+          <input type="password" id="vSealPass" autocomplete="new-password" placeholder="none">
+        </label>
+        <label class="row">Vault floor (minimum level)
+          <select id="vFloor">
+            <option value="0">None (risk decides)</option>
+            <option value="1">Never below L1</option>
+            <option value="2">Never below L2</option>
+            <option value="3">Always L3</option>
+          </select>
+        </label>
+        <button id="vSeal" class="primary" disabled>Authenticate and seal</button>
+      </div>
+      <div class="vcol">
+        <h3>Open a vault</h3>
+        <div class="btns">
+          <label class="filebtn">Load .biovault<input type="file" id="vLoad" accept=".biovault,application/octet-stream" hidden></label>
+          <button id="vDownload" disabled>Download .biovault</button>
+        </div>
+        <div id="vInfo" class="vinfo muted">No vault loaded.</div>
+        <label class="row">Passphrase
+          <input type="password" id="vOpenPass" autocomplete="off" placeholder="none">
+        </label>
+        <div class="btns">
+          <button id="vRun" class="primary" disabled>Run access attempt</button>
+          <button id="vTamper" disabled title="Flip one random byte of an in-memory copy, then try to unseal it">Tamper test</button>
+          <button id="vLock" class="warnbtn" disabled>Lock now</button>
+        </div>
+        <div class="progress" id="vProgWrap" hidden><b id="vProg"></b><span id="vProgText"></span></div>
+        <div id="vSession" class="muted small"></div>
+      </div>
+    </div>
+    <div id="vBrowser" hidden>
+      <h3>Files <span class="muted small">(decrypted in memory only; Export is the only thing that writes to disk)</span></h3>
+      <table class="files"><thead><tr><th>Name</th><th>Type</th><th>Size</th><th></th></tr></thead><tbody id="vFileRows"></tbody></table>
+      <div id="vPreview" class="preview"></div>
+    </div>
+  </section>
+
+  <!-- 5. Confidential App -->
+  <section class="panel" id="p-app">
+    <h2><span class="num">5</span> Confidential App</h2>
+    <div id="appLocked" class="locked">
+      <div class="lockicon">🔒</div>
+      <p>Locked. Records live inside the vault as an encrypted JSON file; this page holds none of them until the vault is unlocked.</p>
+    </div>
+    <div id="appBody" hidden></div>
+  </section>
+
+  <!-- 6. Accounts -->
+  <section class="panel" id="p-acc">
+    <h2><span class="num">6</span> Account Manager <span class="tag">Gate state</span></h2>
+    <table class="acc"><thead><tr><th>Account</th><th>Fingers</th><th>Approver</th><th>Status</th><th></th></tr></thead><tbody id="accRows"></tbody></table>
+    <h3>Enroll account</h3>
+    <div class="enroll">
+      <input id="accName" placeholder="Name">
+      <label class="check"><input type="checkbox" id="accApprover"> can approve L3</label>
+      <button id="accEnroll" class="primary">Enroll</button>
+    </div>
+    <p class="muted small">Gate state is stored in this browser's localStorage (<code>bc.gate.state.v1</code>), labelled <b>SIMULATION ONLY; becomes ESP32 firmware later</b>.</p>
+  </section>
+
+  <!-- 7. Audit -->
+  <section class="panel wide" id="p-audit">
+    <h2><span class="num">7</span> Audit Log <span class="tag">append-only · SHA-256 hash chain</span></h2>
+    <div class="btns">
+      <button id="auVerify" class="primary">Verify chain</button>
+      <button id="auCsv">Export CSV</button>
+      <button id="auJson">Export JSON</button>
+      <label class="filebtn">Import<input type="file" id="auImport" accept=".csv,.json,text/csv,application/json" hidden></label>
+      <button id="auAll">Show all</button>
+      <button id="auClear" class="warnbtn">Clear</button>
+    </div>
+    <div id="auVerifyOut" class="status"></div>
+    <div id="auSummary" class="summary"></div>
+    <div class="tablewrap"><table class="audit"><thead><tr><th>#</th><th>Time</th><th>Status</th><th>Account</th><th>Level</th><th>Risk</th><th>OTP</th><th>Reason</th></tr></thead><tbody id="auRows"></tbody></table></div>
+  </section>
+
+  <!-- 8. Settings + self-tests -->
+  <section class="panel wide" id="p-set">
+    <h2><span class="num">8</span> Settings and Self-tests</h2>
+    <div class="vaultCols">
+      <div class="vcol">
+        <h3>Settings <span class="muted small">(js/config.js defaults, overrides saved locally)</span></h3>
+        <div id="setForm" class="setform"></div>
+        <div class="btns">
+          <button id="setSave" class="primary">Save settings</button>
+          <button id="setReset">Reset to defaults</button>
+          <button id="setFactory" class="warnbtn">Factory reset Gate</button>
+        </div>
+      </div>
+      <div class="vcol">
+        <h3>Self-tests</h3>
+        <div class="btns">
+          <button id="stRun" class="primary">Run self-tests</button>
+          <button id="stRunFull">Run full (all 101 header bytes + 50 MB)</button>
+        </div>
+        <ol id="stOut" class="tests"></ol>
+        <h3>OTP guess probability (one attempt, OTP part only)</h3>
+        <table class="rules"><tbody>
+          <tr><td>L1</td><td>2 valid codes × 3 tries / 10<sup>6</sup></td><td><b>≈ 6 × 10<sup>-6</sup></b></td></tr>
+          <tr><td>L2</td><td>1 valid code × 2 tries / 10<sup>6</sup></td><td><b>≈ 2 × 10<sup>-6</sup></b></td></tr>
+          <tr><td>L3</td><td>2 independent codes × 1 try / 10<sup>12</sup></td><td><b>≈ 1 × 10<sup>-12</sup></b></td></tr>
+        </tbody></table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="pipeline">
+  <span>Fingerprint</span><i>→</i><span>Risk</span><i>→</i><span>Level</span><i>→</i><span>Account OTP</span><i>→</i><span>Key Gate</span><i>→</i><span>AES-GCM decrypt</span><i>→</i><span>Audit</span>
+</footer>
+
+<div id="modal" class="modal" hidden><div class="modalBox" id="modalBox"></div></div>
+<div id="toasts" class="toasts"></div>
+
+<script src="js/config.js"></script>
+<script src="js/core/util.js"></script>
+<script src="js/core/otp.js"></script>
+<script src="js/core/risk-engine.js"></script>
+<script src="js/core/release.js"></script>
+<script src="js/core/gate.js"></script>
+<script src="js/core/vault.js"></script>
+<script src="js/core/audit.js"></script>
+<script src="js/providers/simulated-provider.js"></script>
+<script src="js/providers/webserial-provider.js"></script>
+<script src="js/auth/access-flow.js"></script>
+<script src="tests/test-vectors.js"></script>
+<script src="js/phone/phone.js"></script>
+<script src="tests/self-tests.js"></script>
+<script src="js/ui/dom.js"></script>
+<script src="js/ui/sample-data.js"></script>
+<script src="js/ui/simulator-panel.js"></script>
+<script src="js/ui/risk-panel.js"></script>
+<script src="js/ui/challenge-panel.js"></script>
+<script src="js/ui/vault-panel.js"></script>
+<script src="js/ui/confidential-app.js"></script>
+<script src="js/ui/accounts-panel.js"></script>
+<script src="js/ui/audit-panel.js"></script>
+<script src="js/ui/settings-panel.js"></script>
+<script src="js/ui/main.js"></script>
+</body>
+</html>
